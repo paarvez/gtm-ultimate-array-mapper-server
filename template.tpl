@@ -880,29 +880,60 @@ ___TEMPLATE_PARAMETERS___
         ]
       },
       {
-        "type": "TEXT",
-        "name": "keyCategory",
-        "displayName": "Product Category Key",
+      "type": "TEXT",
+      "name": "keyCategory",
+      "displayName": "Product Category Key",
       "help": "The property name for product category in your source array. Defaults to 'item_category'.",
       "simpleValueType": true,
       "valueHint": "item_category",
-        "enablingConditions": [
-          { "paramName": "metaReturnParameter", "paramValue": "content_category", "type": "EQUALS" },
-          { "paramName": "ga4ReturnParameter", "paramValue": "items", "type": "EQUALS" },
-          { "paramName": "tiktokReturnParameter", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "tiktokReturnParameter", "paramValue": "content_category", "type": "EQUALS" },
-          { "paramName": "twitterReturnParameter", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "twitterReturnParameter", "paramValue": "content_type", "type": "EQUALS" },
-          { "paramName": "snapchatReturnParameter", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "snapchatReturnParameter", "paramValue": "item_category", "type": "EQUALS" },
-          { "paramName": "pinterestReturnParameter", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "pinterestReturnParameter", "paramValue": "item_category", "type": "EQUALS" },
-          { "paramName": "klaviyoReturnParameter", "paramValue": "items", "type": "EQUALS" },
-          { "paramName": "klaviyoReturnParameter", "paramValue": "item", "type": "EQUALS" },
-          { "paramName": "klaviyoReturnParameter", "paramValue": "categories", "type": "EQUALS" },
-          { "paramName": "redditReturnParameter", "paramValue": "products", "type": "EQUALS" }
-        ]
-      },
+      "enablingConditions": [
+        {
+                "paramName": "metaReturnParameter",
+                "paramValue": "content_category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "ga4ReturnParameter",
+                "paramValue": "items",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "tiktokReturnParameter",
+                "paramValue": "content_category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "twitterReturnParameter",
+                "paramValue": "content_type",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "snapchatReturnParameter",
+                "paramValue": "item_category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "pinterestReturnParameter",
+                "paramValue": "item_category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyoReturnParameter",
+                "paramValue": "items",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyoReturnParameter",
+                "paramValue": "item",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyoReturnParameter",
+                "paramValue": "categories",
+                "type": "EQUALS"
+        }
+]
+    },
       {
         "type": "TEXT",
         "name": "googleBusinessVertical",
@@ -1175,13 +1206,8 @@ function getContents(arr, platform) {
     }
 
     if (platform === 'snapchat') {
-      if (useGa4Array) {
-        keyCategory = getGa4CategoryKeys(arr[i]);
-        lastCategory = keyCategory[keyCategory.length - 1];
-      }
       let itemObj = {
         id: cleanId(getId(arr[i])),
-        item_category: arr[i][lastCategory] || lastCategory,
         item_price: cleanPrice(arr[i][keyPrice]),
         quantity: qt
       };
@@ -1190,48 +1216,35 @@ function getContents(arr, platform) {
     }
 
     if (platform === 'tiktok') {
-      if (useGa4Array) {
-        keyCategory = getGa4CategoryKeys(arr[i]);
-        lastCategory = keyCategory[keyCategory.length - 1];
-      }
       let formattedItem = {
         content_id: cleanId(getId(arr[i])),
         price: cleanPrice(arr[i][keyPrice]),
         content_name: arr[i][keyName],
         quantity: qt,
-        content_category: arr[i][lastCategory] || lastCategory
+        content_type: 'product'
       };
       if (optionalData) setAdditionalParameters(formattedItem, arr[i], optionalData);
       contents.push(formattedItem);
     }
 
     if (platform === 'twitter') {
-      if (useGa4Array) {
-        keyCategory = getGa4CategoryKeys(arr[i]);
-        lastCategory = keyCategory[keyCategory.length - 1];
-      }
       let itemObj = {
         content_id: cleanId(getId(arr[i])),
         content_price: cleanPrice(arr[i][keyPrice]),
         content_name: arr[i][keyName],
         num_items: qt,
-        content_type: arr[i][lastCategory] || lastCategory
+        content_type: 'product'
       };
       if (optionalData) setAdditionalParameters(itemObj, arr[i], optionalData);
       contents.push(itemObj);
     }
 
     if (platform === 'pinterest') {
-      if (useGa4Array) {
-        keyCategory = getGa4CategoryKeys(arr[i]);
-        lastCategory = keyCategory[keyCategory.length - 1];
-      }
       let itemObj = {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPrice]),
         item_name: arr[i][keyName],
-        quantity: qt,
-        item_category: arr[i][lastCategory] || lastCategory
+        quantity: qt
       };
       if (optionalData) setAdditionalParameters(itemObj, arr[i], optionalData);
       contents.push(itemObj);
@@ -1330,16 +1343,11 @@ function getProducts(arr, platform) {
   if (platform === 'reddit') {
     let prods = [];
     for (let i = 0; i < arr.length; i++) {
-      if (useGa4Array) {
-        keyCategory = getGa4CategoryKeys(arr[i]);
-        lastCategory = keyCategory[keyCategory.length - 1];
-      }
       let itemObj = {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPrice]),
         quantity: cleanQuantity(arr[i][keyQuantity]),
-        name: arr[i][keyName],
-        category: arr[i][lastCategory] || lastCategory
+        name: arr[i][keyName]
       };
       if (optionalData) setAdditionalParameters(itemObj, arr[i], optionalData);
       prods.push(itemObj);
