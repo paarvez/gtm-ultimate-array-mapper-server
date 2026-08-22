@@ -1,0 +1,5 @@
+homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-server"
+documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-server#readme"
+versions:
+  - sha: ccbcda2a8359fadfa81345bee72047843fc91c40
+    changeNotes: "Initial release of Ultimate Conversion Array Mapper (Server) with 13 platforms, Server Event Data auto-extraction, and 100% full parity."
