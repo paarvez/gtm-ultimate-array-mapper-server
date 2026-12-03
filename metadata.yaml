@@ -1,5 +1,7 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-server"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-server#readme"
 versions:
+  - sha: 46912a954f2f69800799b6ac821ae372f0f871f6
+    changeNotes: "Fix getId fallback overwriting primary IDs, European price decimals in cleanPrice(), decimal string corruption in cleanQuantity(), missing category mappings (TikTok, Snapchat, Pinterest, Reddit), and null/empty ID handling in getIdsArray()."
   - sha: 34eeacf1135731cb1b76af4baf846b8d4d80cca0
     changeNotes: "Initial release of Ultimate Conversion Array Mapper (Server) with 13 platforms, Server Event Data auto-extraction, and 100% full parity."
