@@ -880,60 +880,28 @@ ___TEMPLATE_PARAMETERS___
         ]
       },
       {
-      "type": "TEXT",
-      "name": "keyCategory",
-      "displayName": "Product Category Key",
-      "help": "The property name for product category in your source array. Defaults to 'item_category'.",
-      "simpleValueType": true,
-      "valueHint": "item_category",
-      "enablingConditions": [
-        {
-                "paramName": "metaReturnParameter",
-                "paramValue": "content_category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "ga4ReturnParameter",
-                "paramValue": "items",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "tiktokReturnParameter",
-                "paramValue": "content_category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "twitterReturnParameter",
-                "paramValue": "content_type",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "snapchatReturnParameter",
-                "paramValue": "item_category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "pinterestReturnParameter",
-                "paramValue": "item_category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyoReturnParameter",
-                "paramValue": "items",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyoReturnParameter",
-                "paramValue": "item",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyoReturnParameter",
-                "paramValue": "categories",
-                "type": "EQUALS"
-        }
-]
-    },
+        "type": "TEXT",
+        "name": "keyCategory",
+        "displayName": "Product Category Key",
+        "help": "The property name for product category in your source array. Defaults to 'item_category'.",
+        "simpleValueType": true,
+        "valueHint": "item_category",
+        "enablingConditions": [
+          { "paramName": "metaReturnParameter", "paramValue": "content_category", "type": "EQUALS" },
+          { "paramName": "ga4ReturnParameter", "paramValue": "items", "type": "EQUALS" },
+          { "paramName": "tiktokReturnParameter", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "tiktokReturnParameter", "paramValue": "content_category", "type": "EQUALS" },
+          { "paramName": "twitterReturnParameter", "paramValue": "content_type", "type": "EQUALS" },
+          { "paramName": "snapchatReturnParameter", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "snapchatReturnParameter", "paramValue": "item_category", "type": "EQUALS" },
+          { "paramName": "pinterestReturnParameter", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "pinterestReturnParameter", "paramValue": "item_category", "type": "EQUALS" },
+          { "paramName": "klaviyoReturnParameter", "paramValue": "items", "type": "EQUALS" },
+          { "paramName": "klaviyoReturnParameter", "paramValue": "item", "type": "EQUALS" },
+          { "paramName": "klaviyoReturnParameter", "paramValue": "categories", "type": "EQUALS" },
+          { "paramName": "redditReturnParameter", "paramValue": "products", "type": "EQUALS" }
+        ]
+      },
       {
         "type": "TEXT",
         "name": "googleBusinessVertical",
@@ -1044,8 +1012,9 @@ const categoryRegex = createRegex('item_category.*');
 if (getType(inputArray) !== 'array' || !inputArray.length) return;
 
 function getId(item) {
+  if (!item) return undefined;
   let id = item[keyId];
-  if (data.useAdditionalKeyId && data.keyIdAdditional && item[data.keyIdAdditional]) {
+  if (!id && data.useAdditionalKeyId && data.keyIdAdditional && item[data.keyIdAdditional]) {
     id = item[data.keyIdAdditional];
   }
   if (data.formatIdInShopifyFormat && data.shopifyKeyVariant && item[data.shopifyKeyVariant]) {
@@ -1066,9 +1035,21 @@ function setAdditionalParameters(targetItem, item, opt) {
 function getGa4CategoryKeys(item) {
   if (useGa4Array) {
     const categoryKeys = Object.entries(item).filter((entry) => testRegex(categoryRegex, entry[0]));
-    keyCategory = categoryKeys.map((c) => c[0]);
+    return categoryKeys.map((c) => c[0]);
   }
   return keyCategory;
+}
+
+function getItemCategory(item) {
+  if (!item) return undefined;
+  if (useGa4Array) {
+    const keys = getGa4CategoryKeys(item);
+    for (let i = keys.length - 1; i >= 0; i--) {
+      if (item[keys[i]]) return item[keys[i]];
+    }
+    return undefined;
+  }
+  return item[lastCategory];
 }
 
 function setGA4Categories(targetItem, item) {
@@ -1163,6 +1144,7 @@ function getGoogleAdsRetailItems(arr) {
   const vertical = data.googleBusinessVertical || 'retail';
   let items = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let itemObj = {
       id: cleanId(getId(arr[i])),
       price: cleanPrice(arr[i][keyPrice]),
@@ -1178,6 +1160,7 @@ function getGoogleAdsRetailItems(arr) {
 function getGoogleAdsOfflineItems(arr) {
   let items = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let itemObj = {
       productId: cleanId(getId(arr[i])),
       unitPrice: cleanPrice(arr[i][keyPrice]),
@@ -1193,6 +1176,7 @@ function getContents(arr, platform) {
   let contents = [];
 
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let qt = cleanQuantity(arr[i][keyQuantity]);
 
     if (platform === 'meta') {
@@ -1208,6 +1192,7 @@ function getContents(arr, platform) {
     if (platform === 'snapchat') {
       let itemObj = {
         id: cleanId(getId(arr[i])),
+        item_category: getItemCategory(arr[i]),
         item_price: cleanPrice(arr[i][keyPrice]),
         quantity: qt
       };
@@ -1220,6 +1205,7 @@ function getContents(arr, platform) {
         content_id: cleanId(getId(arr[i])),
         price: cleanPrice(arr[i][keyPrice]),
         content_name: arr[i][keyName],
+        content_category: getItemCategory(arr[i]),
         quantity: qt,
         content_type: 'product'
       };
@@ -1244,6 +1230,7 @@ function getContents(arr, platform) {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPrice]),
         item_name: arr[i][keyName],
+        item_category: getItemCategory(arr[i]),
         quantity: qt
       };
       if (optionalData) setAdditionalParameters(itemObj, arr[i], optionalData);
@@ -1251,7 +1238,7 @@ function getContents(arr, platform) {
     }
 
     if (platform === 'openAI') {
-      const currency = arr[0][keyCurrency] || getEventData(keyCurrency);
+      const currency = (arr[0] && arr[0][keyCurrency]) || getEventData(keyCurrency);
       let itemObj = {
         id: cleanId(getId(arr[i])),
         name: arr[i][keyName] ? makeString(arr[i][keyName]) : undefined,
@@ -1273,6 +1260,7 @@ function getItems(arr, platform) {
 
   let items = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let qt = cleanQuantity(arr[i][keyQuantity]);
 
     if (platform === 'ga4') {
@@ -1300,7 +1288,8 @@ function getItems(arr, platform) {
 
     if (platform === 'klaviyo') {
       let cat = [];
-      if (arr[i][lastCategory]) cat.push(arr[i][lastCategory]);
+      let cVal = getItemCategory(arr[i]);
+      if (cVal) cat.push(cVal);
       let itemObj = {
         ProductID: cleanId(getId(arr[i])),
         ProductName: arr[i][keyName],
@@ -1343,11 +1332,13 @@ function getProducts(arr, platform) {
   if (platform === 'reddit') {
     let prods = [];
     for (let i = 0; i < arr.length; i++) {
+      if (!arr[i]) continue;
       let itemObj = {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPrice]),
         quantity: cleanQuantity(arr[i][keyQuantity]),
-        name: arr[i][keyName]
+        name: arr[i][keyName],
+        category: getItemCategory(arr[i])
       };
       if (optionalData) setAdditionalParameters(itemObj, arr[i], optionalData);
       prods.push(itemObj);
@@ -1358,6 +1349,7 @@ function getProducts(arr, platform) {
 }
 
 function getItem(arr, platform) {
+  if (!arr[0]) return;
   if (platform === 'criteo') {
     let itemObj = {
       id: cleanId(getId(arr[0])),
@@ -1368,7 +1360,8 @@ function getItem(arr, platform) {
     return itemObj;
   }
   let cat = [];
-  if (arr[0][lastCategory]) cat.push(arr[0][lastCategory]);
+  let cVal = getItemCategory(arr[0]);
+  if (cVal) cat.push(cVal);
   let itemObj = {
     ProductID: cleanId(getId(arr[0])),
     ProductName: arr[0][keyName],
@@ -1384,7 +1377,7 @@ function getItem(arr, platform) {
 function getValue(arr, platform) {
   const value = getTotalValue(arr, keyPrice, keyQuantity);
   if (platform === 'openAI') {
-    const currency = arr[0][keyCurrency] || getEventData(keyCurrency);
+    const currency = (arr[0] && arr[0][keyCurrency]) || getEventData(keyCurrency);
     return convertCurrencyValueToMinorUnit(value, currency);
   }
   return value;
@@ -1392,39 +1385,71 @@ function getValue(arr, platform) {
 
 function toFixed2(value) {
   if (value === undefined || value === null || value === '') return 0;
-  return Math.round(makeNumber(value) * 100) / 100;
+  const rounded = Math.round(makeNumber(value) * 100) / 100;
+  return rounded === 0 ? 0 : rounded;
+}
+
+function parseMonetaryNumber(val) {
+  const valType = getType(val);
+  if (valType === 'number') {
+    return val * 0 === 0 ? val : undefined;
+  }
+  if (valType !== 'string') return undefined;
+  const str = val.trim();
+  if (!str) return undefined;
+  const lower = str.toLowerCase();
+  if (lower === 'undefined' || lower === 'null' || lower === 'nan') return undefined;
+
+  const isNeg = str.charAt(0) === '-';
+  let clean = '';
+  for (let i = 0; i < str.length; i = i + 1) {
+    const ch = str.charAt(i);
+    if ((ch >= '0' && ch <= '9') || ch === '.' || ch === ',') {
+      clean = clean + ch;
+    }
+  }
+  if (!clean) return undefined;
+
+  const lastDot = clean.lastIndexOf('.');
+  const lastComma = clean.lastIndexOf(',');
+  if (lastDot !== -1 && lastComma !== -1) {
+    if (lastComma > lastDot) {
+      clean = clean.split('.').join('').split(',').join('.');
+    } else {
+      clean = clean.split(',').join('');
+    }
+  } else if (lastComma !== -1) {
+    const commaParts = clean.split(',');
+    if (commaParts.length === 2 && commaParts[1].length >= 1 && commaParts[1].length <= 2) {
+      clean = commaParts[0] + '.' + commaParts[1];
+    } else {
+      clean = clean.split(',').join('');
+    }
+  }
+
+  if (!clean || clean === '.') return undefined;
+  const parsed = makeNumber(isNeg ? '-' + clean : clean);
+  return parsed * 0 === 0 ? parsed : undefined;
 }
 
 function cleanPrice(val) {
-  if (val === undefined || val === null || val === '') return 0;
-  var s = makeString(val).trim();
-  var clean = '';
-  var dotCount = 0;
-  for (var i = 0; i < s.length; i = i + 1) {
-    var ch = s.charAt(i);
-    if (ch >= '0' && ch <= '9') {
-      clean = clean + ch;
-    } else if (ch === '.' && dotCount === 0) {
-      clean = clean + ch;
-      dotCount = dotCount + 1;
-    }
-  }
-  if (clean === '') return 0;
-  return toFixed2(makeNumber(clean));
+  const parsed = parseMonetaryNumber(val);
+  if (parsed === undefined) return 0;
+  return toFixed2(parsed);
 }
 
 function cleanQuantity(val) {
   if (val === undefined || val === null || val === '') return 1;
-  var s = makeString(val).trim();
-  var clean = '';
-  for (var i = 0; i < s.length; i = i + 1) {
-    var ch = s.charAt(i);
-    if (ch >= '0' && ch <= '9') {
-      clean = clean + ch;
-    }
+  const valType = getType(val);
+  if (valType !== 'number' && valType !== 'string') return 1;
+  let parsed = makeNumber(val);
+  if (parsed * 0 !== 0) {
+    parsed = parseMonetaryNumber(val);
   }
-  if (clean === '') return 1;
-  return makeInteger(clean);
+  if (parsed === undefined) return 1;
+  const qty = Math.floor(parsed);
+  if (qty * 0 !== 0 || qty <= 0) return 1;
+  return qty;
 }
 
 function cleanId(val) {
@@ -1435,7 +1460,9 @@ function cleanId(val) {
 function getIdsArray(arr) {
   let ids = [];
   for (let i = 0; i < arr.length; i++) {
-    ids.push(cleanId(getId(arr[i])));
+    if (!arr[i]) continue;
+    const id = cleanId(getId(arr[i]));
+    if (id) ids.push(id);
   }
   return ids;
 }
@@ -1443,7 +1470,7 @@ function getIdsArray(arr) {
 function getNamesArray(arr, nameKey) {
   let names = [];
   for (let i = 0; i < arr.length; i++) {
-    if (arr[i][nameKey]) names.push(makeString(arr[i][nameKey]));
+    if (arr[i] && arr[i][nameKey]) names.push(makeString(arr[i][nameKey]));
   }
   return names;
 }
@@ -1451,7 +1478,8 @@ function getNamesArray(arr, nameKey) {
 function getCategoriesArray(arr, catKey) {
   let cats = [];
   for (let i = 0; i < arr.length; i++) {
-    let c = arr[i][catKey];
+    if (!arr[i]) continue;
+    let c = useGa4Array ? getItemCategory(arr[i]) : arr[i][catKey];
     if (c) {
       let str = makeString(c).trim();
       if (str && cats.indexOf(str) === -1) {
@@ -1463,18 +1491,20 @@ function getCategoriesArray(arr, catKey) {
 }
 
 function getSingleName(arr, nameKey) {
-  if (arr.length !== 1) return '';
+  if (arr.length !== 1 || !arr[0]) return '';
   return arr[0][nameKey] ? makeString(arr[0][nameKey]) : '';
 }
 
 function getSingleCategory(arr, catKey) {
-  if (arr.length !== 1) return '';
-  return arr[0][catKey] ? makeString(arr[0][catKey]) : '';
+  if (arr.length !== 1 || !arr[0]) return '';
+  let c = useGa4Array ? getItemCategory(arr[0]) : arr[0][catKey];
+  return c ? makeString(c) : '';
 }
 
 function getTotalValue(arr, priceKey, qtyKey) {
   let total = 0;
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let pr = cleanPrice(arr[i][priceKey]);
     let qt = cleanQuantity(arr[i][qtyKey]);
     total = total + (pr * qt);
@@ -1485,6 +1515,7 @@ function getTotalValue(arr, priceKey, qtyKey) {
 function getTotalQuantity(arr, qtyKey) {
   let total = 0;
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     total = total + cleanQuantity(arr[i][qtyKey]);
   }
   return total;
